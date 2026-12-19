@@ -9,7 +9,6 @@
 
     const stateKey = '__yscShaderBackground';
     const eventsKey = '__yscShaderBackgroundEventsBound';
-    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const vertexShaderSource = `
       attribute vec2 a_position;
@@ -158,7 +157,6 @@
     function setupShaderBackground() {
       teardown();
 
-      if (reducedMotionQuery.matches && !document.documentElement.classList.contains('motion-preview')) return;
 
       const canvas = document.querySelector('[data-shader-background]');
 
@@ -280,10 +278,6 @@
       document.addEventListener('astro:after-swap', () => {
         requestAnimationFrame(setupShaderBackground);
       });
-
-      if ('addEventListener' in reducedMotionQuery) {
-        reducedMotionQuery.addEventListener('change', setupShaderBackground);
-      }
     }
 
     requestAnimationFrame(setupShaderBackground);

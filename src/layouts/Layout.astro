@@ -56,28 +56,7 @@ const websiteSchema = {
     <meta name="generator" content={Astro.generator} />
     <link rel="manifest" href="/site.webmanifest" />
     <script is:inline>
-      (() => {
-        if (typeof window === 'undefined') return;
-
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        const preference = new URLSearchParams(location.search).get('motion');
-        let preview = preference === 'on';
-        try {
-          if (preview) sessionStorage.setItem('motionPreview', 'on');
-          if (preference === 'auto') sessionStorage.removeItem('motionPreview');
-          preview = sessionStorage.getItem('motionPreview') === 'on';
-        } catch {
-          // The current URL still works when storage is unavailable.
-        }
-        if (preview) {
-          document.documentElement.classList.add('motion-preview');
-        }
-
-        if (!reducedMotion || preview) {
-          document.documentElement.classList.add('motion-enabled');
-        }
-      })();
+      document.documentElement.classList.add('motion-enabled');
     </script>
     <title>{fullTitle}</title>
     <meta name="description" content={metaDescription} />
@@ -240,28 +219,11 @@ const websiteSchema = {
           draw();
         }
 
-        function revealAllMotionElements() {
-          document.documentElement.classList.remove('motion-enabled');
-          document.querySelectorAll('[data-motion]').forEach((element) => {
-            if (element instanceof HTMLElement) {
-              element.classList.add('is-inview');
-              element.dataset.motionReady = 'true';
-            }
-          });
-        }
-
         function setupMotionSystem() {
-          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           const previousState = window[stateKey];
 
           previousState?.observer?.disconnect();
           previousState?.mutationObserver?.disconnect();
-
-          if (reducedMotion && !document.documentElement.classList.contains('motion-preview')) {
-            revealAllMotionElements();
-            window[stateKey] = null;
-            return;
-          }
 
           document.documentElement.classList.add('motion-enabled');
 
@@ -486,14 +448,6 @@ const websiteSchema = {
   @media (prefers-reduced-motion: reduce) {
     :global(html) {
       scroll-behavior: auto;
-    }
-
-    :global(html:not(.motion-preview) [data-motion]) {
-      opacity: 1 !important;
-      transform: none !important;
-      filter: none !important;
-      mask-image: none !important;
-      transition: none !important;
     }
   }
 </style>
