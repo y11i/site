@@ -30,7 +30,7 @@
   let borderBasis = $state<BorderBasis>('width');
   let canvasMode = $state<CanvasMode>('original');
   let sharedBorderPercent = $state(5);
-  let sharedBorderColor = $state('#1b1b1d');
+  let sharedBorderColor = $state('#ffffff');
   let individualDirty = $state(false);
   let sampling = $state(false);
   let eyeDropperSupported = $state(false);
