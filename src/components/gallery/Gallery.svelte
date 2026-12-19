@@ -127,10 +127,7 @@
             top: {placement.y}px;
             width: {placement.width}px;
             z-index: {placement.zIndex};
-            --motion-delay: {Math.min(index * 28, 420)}ms;
-            --motion-y: 16px;
-            --motion-scale: 1;
-            --motion-blur: 0px;
+            --motion-delay: {Math.min(index * 16, 80)}ms;
           "
         >
           <button
@@ -145,7 +142,7 @@
               width={getImageWidth(image)}
               height={getImageHeight(image)}
               loading="lazy"
-              fetchpriority="low"
+              fetchpriority={index < 3 ? "high" : "auto"}
               decoding="async"
               class="photo-image"
               style:aspect-ratio={getAspectRatio(image)}
@@ -187,16 +184,16 @@
     padding: var(--frame-pad-top) var(--frame-pad-x) var(--frame-pad-bottom);
     margin: 0;
     border: none;
-    background: #fff;
+    background: var(--surface);
     cursor: pointer;
     display: block;
     box-shadow:
-      0 1px 3px rgba(0, 0, 0, 0.08),
-      0 5px 14px rgba(0, 0, 0, 0.12);
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 6px 18px rgba(0, 0, 0, 0.5);
   }
 
   .photo-frame:focus {
-    outline: 2px solid rgba(0, 0, 0, 0.28);
+    outline: 2px solid var(--ink);
     outline-offset: 3px;
   }
 

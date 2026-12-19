@@ -131,17 +131,17 @@
     height: 8px;
     border-radius: 50%;
     border: none;
-    background-color: #ccc;
+    background-color: var(--line);
     cursor: pointer;
     padding: 0;
     transition: background-color 0.2s;
   }
 
   .dot:hover {
-    background-color: #999;
+    background-color: var(--muted);
   }
 
   .dot.active {
-    background-color: #333;
+    background-color: var(--ink);
   }
 </style>

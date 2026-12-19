@@ -46,6 +46,8 @@ const websiteSchema = {
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c0c0d" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -59,7 +61,20 @@ const websiteSchema = {
 
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        if (!reducedMotion) {
+        const preference = new URLSearchParams(location.search).get('motion');
+        let preview = preference === 'on';
+        try {
+          if (preview) sessionStorage.setItem('motionPreview', 'on');
+          if (preference === 'auto') sessionStorage.removeItem('motionPreview');
+          preview = sessionStorage.getItem('motionPreview') === 'on';
+        } catch {
+          // The current URL still works when storage is unavailable.
+        }
+        if (preview) {
+          document.documentElement.classList.add('motion-preview');
+        }
+
+        if (!reducedMotion || preview) {
           document.documentElement.classList.add('motion-enabled');
         }
       })();
@@ -83,6 +98,18 @@ const websiteSchema = {
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
   </head>
   <body>
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <defs>
+        {[8, 4, 2].map(size => (
+          <filter id={`pixel-${size}`} color-interpolation-filters="sRGB">
+            <feImage x="0" y="0" width={size} height={size} />
+            <feTile result="grid" />
+            <feDisplacementMap in="SourceGraphic" in2="grid" scale={size}
+              xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        ))}
+      </defs>
+    </svg>
     <ShaderBackground />
     <main class="main-content">
       <slot />
@@ -94,6 +121,124 @@ const websiteSchema = {
 
         const stateKey = '__yscMotionState';
         const eventsKey = '__yscMotionEventsBound';
+
+        // Each tile redirects its pixels to the same sample at its center.
+        function preparePixelFilters() {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          for (const size of [8, 4, 2]) {
+            canvas.width = canvas.height = size;
+            const channel = i => Math.round(255 * (1 - (i + 0.5) / size));
+            for (let y = 0; y < size; y++) {
+              for (let x = 0; x < size; x++) {
+                ctx.fillStyle = `rgb(${channel(x)}, ${channel(y)}, 0)`;
+                ctx.fillRect(x, y, 1, 1);
+              }
+            }
+            document.querySelector(`#pixel-${size} feImage`).setAttribute('href', canvas.toDataURL());
+          }
+        }
+
+        // Firefox can paint a blank frame when swapping mask URLs. Keep one
+        // horizontal strip per cell size and only move the mask during playback.
+        const frameCount = 16;
+        const frameWidth = 480;
+        async function createStrip(text) {
+          const cell = 4;
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return null;
+          canvas.width = frameCount * frameWidth;
+          canvas.height = text ? 144 : 600;
+          for (let y = 0; y < canvas.height; y += cell) {
+            for (let x = 0; x < frameWidth; x += cell) {
+              // Most photo pixels can appear anywhere, including the center.
+              const dx = Math.abs((2 * x + cell) / frameWidth - 1);
+              const dy = Math.abs((2 * y + cell) / canvas.height - 1);
+              const random = Math.random();
+              const arrival = text
+                ? (1 - dx) * 0.48 + random * 0.52
+                : Math.random() < 0.12 ? 1 - Math.max(dx, dy) : random;
+              const first = Math.ceil(arrival * (frameCount - 1));
+              for (let step = first; step < frameCount; step++) {
+                ctx.fillRect(step * frameWidth + x, y, cell, cell);
+              }
+            }
+          }
+          const mask = new Image();
+          mask.src = canvas.toDataURL();
+          await mask.decode();
+          return mask;
+        }
+
+        const animations = new WeakMap();
+        let textFrames, mediaFrames;
+
+        async function assemble(element) {
+          const pending = { cancel: () => animations.delete(element) };
+          animations.set(element, pending);
+          const text = element.dataset.motion === 'text';
+          const image = text ? null : element instanceof HTMLImageElement
+            ? element : element.querySelector('img');
+          let strip;
+          try {
+            if (!textFrames && !mediaFrames) preparePixelFilters();
+            const ready = text
+              ? (textFrames ??= createStrip(true))
+              : (mediaFrames ??= createStrip(false));
+            // Keep the frame hidden until both the photo and its masks can paint.
+            [strip] = await Promise.all([ready, image?.decode()]);
+          } catch {
+            strip = null;
+          }
+          if (animations.get(element) !== pending || !element.isConnected) return;
+          element.classList.add('is-inview');
+          animations.delete(element);
+          const delay = parseFloat(getComputedStyle(element).getPropertyValue('--motion-delay')) || 0;
+          if (!strip) return;
+          const width = element.offsetWidth;
+          const height = text ? 'auto' : `${element.offsetHeight}px`;
+          element.style.maskImage = `url("${strip.src}")`;
+          element.style.maskSize = `${frameCount * width}px ${height}`;
+          element.style.maskRepeat = text ? 'repeat-y' : 'no-repeat';
+          const sizes = text ? [8, 4, 2] : [4, 2, 2];
+          const duration = text ? 850 : 680;
+          // Drive the mask and sharpening from the same eased clock as the scale.
+          const settle = element.animate(
+            [{ scale: text ? '1.035 1.08' : '1.012' }, { scale: '1' }],
+            {
+              duration, delay, fill: 'both',
+              easing: text ? 'cubic-bezier(.22,.55,.32,1)' : 'cubic-bezier(.33,.25,.45,1)',
+            }
+          );
+          let request, previous = -1;
+          function cancel() {
+            cancelAnimationFrame(request);
+            settle.cancel();
+            element.style.removeProperty('mask-image');
+            element.style.removeProperty('mask-position');
+            element.style.removeProperty('mask-size');
+            element.style.removeProperty('mask-repeat');
+            element.style.removeProperty('filter');
+            animations.delete(element);
+          }
+          function draw() {
+            const progress = settle.effect.getComputedTiming().progress;
+            if (progress === null || progress >= 1 || !element.isConnected) return cancel();
+            const index = Math.floor(progress * frameCount);
+            if (index !== previous) {
+              const size = sizes[Math.floor(index / 3)];
+              element.style.maskPosition = `${-index * width}px 0`;
+              element.style.filter = size ? `url("#pixel-${size}")` : 'none';
+              previous = index;
+            }
+            request = requestAnimationFrame(draw);
+          }
+          animations.set(element, { cancel });
+          draw();
+        }
 
         function revealAllMotionElements() {
           document.documentElement.classList.remove('motion-enabled');
@@ -112,7 +257,7 @@ const websiteSchema = {
           previousState?.observer?.disconnect();
           previousState?.mutationObserver?.disconnect();
 
-          if (reducedMotion) {
+          if (reducedMotion && !document.documentElement.classList.contains('motion-preview')) {
             revealAllMotionElements();
             window[stateKey] = null;
             return;
@@ -153,6 +298,7 @@ const websiteSchema = {
                 }
 
                 if (shouldRepeat) {
+                  animations.get(element)?.cancel();
                   element.classList.remove('is-inview');
                 }
               });
@@ -164,18 +310,9 @@ const websiteSchema = {
           );
 
           function revealElement(element, shouldRepeat) {
-            if (element.dataset.motion === 'image') {
-              element.classList.add('is-inview');
-              element.dataset.motionLoaded = 'true';
-
-              if (!shouldRepeat) {
-                observer.unobserve(element);
-              }
-
-              return;
+            if (!element.classList.contains('is-inview') && !animations.has(element)) {
+              assemble(element);
             }
-
-            element.classList.add('is-inview');
 
             if (!shouldRepeat) {
               observer.unobserve(element);
@@ -229,7 +366,6 @@ const websiteSchema = {
 
         if (!window[eventsKey]) {
           window[eventsKey] = true;
-          window.addEventListener('DOMContentLoaded', setupMotionSystem, { once: true });
           document.addEventListener('astro:page-load', setupMotionSystem);
           document.addEventListener('astro:after-swap', () => {
             requestAnimationFrame(setupMotionSystem);
@@ -243,12 +379,14 @@ const websiteSchema = {
 </html>
 
 <style>
-  :root {
-    --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --motion-enter-duration: 750ms;
-    --motion-enter-duration-fast: 550ms;
-    --motion-exit-duration: 920ms;
-    --motion-exit-duration-fast: 680ms;
+  html {
+    color-scheme: dark;
+    --page: #0c0c0d;
+    --surface: #1b1b1d;
+    --ink: #e6e6e7;
+    --secondary: #b9b9bd;
+    --muted: #98989f;
+    --line: #414145;
   }
 
   html,
@@ -257,8 +395,8 @@ const websiteSchema = {
     margin: 0;
     width: 100%;
     min-height: 100%;
-    color: #333;
-    background-color: #fff;
+    color: var(--ink);
+    background-color: var(--page);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -282,7 +420,7 @@ const websiteSchema = {
     flex-direction: column;
     overflow-x: hidden;
     background-image: 
-      radial-gradient(circle at 1px 1px, rgba(0, 0, 0, .065) 1.5px, transparent 0);
+      radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .09) 1.5px, transparent 0);
     background-size: 29px 29px;
   }
 
@@ -305,57 +443,20 @@ const websiteSchema = {
 
   :global(.motion-enabled [data-motion]) {
     opacity: 0;
-    transform: var(--motion-transform-hidden, translate3d(0, var(--motion-y, 18px), 0) scale(var(--motion-scale, 1)));
-    filter: blur(var(--motion-blur, 5px));
-    transition:
-      opacity var(--motion-exit-duration, 920ms) var(--motion-ease),
-      transform var(--motion-exit-duration, 920ms) var(--motion-ease),
-      filter var(--motion-exit-duration-fast, 680ms) ease;
-    transition-delay: 0ms;
-    will-change: opacity, transform, filter;
-  }
-
-  :global(.motion-enabled [data-motion='text']) {
-    --motion-y: 15px;
-    --motion-blur: 5px;
-  }
-
-  :global(.motion-enabled [data-motion='media']) {
-    --motion-y: 10px;
-    --motion-scale: 0.985;
-    --motion-blur: 0px;
-  }
-
-  :global(.motion-enabled [data-motion='image']) {
-    --motion-blur: 0px;
-    transition:
-      opacity 1150ms ease;
   }
 
   :global(.motion-enabled [data-motion].is-inview) {
     opacity: 1;
-    transform: var(--motion-transform-visible, translate3d(0, 0, 0) scale(1));
-    filter: blur(0);
-    transition:
-      opacity var(--motion-enter-duration, 640ms) var(--motion-ease),
-      transform var(--motion-enter-duration, 640ms) var(--motion-ease),
-      filter var(--motion-enter-duration-fast, 440ms) ease;
-    transition-delay: var(--motion-delay, 0ms);
-  }
-
-  :global(.motion-enabled [data-motion='image'].is-inview) {
-    transition:
-      opacity 920ms ease;
   }
 
   :global(*::selection) {
-    background: #ccc;
-    color: #fff;
+    background: var(--ink);
+    color: var(--surface);
   }
   
   :global(*::-moz-selection) {
-    background: #ccc;
-    color: #fff;
+    background: var(--ink);
+    color: var(--surface);
   }
 
   /* Custom scrollbar - glassy and skinny */
@@ -369,7 +470,7 @@ const websiteSchema = {
   }
 
   :global(::-webkit-scrollbar-thumb) {
-    background: rgba(0, 0, 0, 0.2);
+    background: rgba(255, 255, 255, 0.25);
     border-radius: 10px;
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
@@ -379,7 +480,7 @@ const websiteSchema = {
   /* Firefox scrollbar */
   :global(html) {
     scrollbar-width: thin;
-    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -387,10 +488,11 @@ const websiteSchema = {
       scroll-behavior: auto;
     }
 
-    :global([data-motion]) {
+    :global(html:not(.motion-preview) [data-motion]) {
       opacity: 1 !important;
       transform: none !important;
       filter: none !important;
+      mask-image: none !important;
       transition: none !important;
     }
   }

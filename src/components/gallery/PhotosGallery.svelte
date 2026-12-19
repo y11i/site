@@ -40,7 +40,7 @@
 
   .no-photos {
     text-align: center;
-    color: #999;
+    color: var(--muted);
     font-family: 'SUSE Mono', monospace;
     padding: 4rem 2rem;
   }

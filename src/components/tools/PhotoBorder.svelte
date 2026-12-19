@@ -30,7 +30,7 @@
   let borderBasis = $state<BorderBasis>('width');
   let canvasMode = $state<CanvasMode>('original');
   let sharedBorderPercent = $state(5);
-  let sharedBorderColor = $state('#ffffff');
+  let sharedBorderColor = $state('#1b1b1d');
   let individualDirty = $state(false);
   let sampling = $state(false);
   let eyeDropperSupported = $state(false);
@@ -755,15 +755,15 @@
     min-height: 280px;
     padding: 2rem;
     text-align: center;
-    border: 1px dashed #ccc;
-    background: rgba(255, 255, 255, 0.55);
+    border: 1px dashed var(--line);
+    background: var(--surface);
     cursor: pointer;
     transition: border-color 160ms ease, background 160ms ease;
   }
 
   .dropzone:hover {
-    border-color: #999;
-    background: rgba(255, 255, 255, 0.8);
+    border-color: var(--muted);
+    background: #28282b;
   }
 
   .dropzone input {
@@ -775,13 +775,13 @@
   }
 
   .dropzone-title {
-    color: #333;
+    color: var(--ink);
     font-size: 1rem;
     letter-spacing: 0.02em;
   }
 
   .dropzone-hint {
-    color: #999;
+    color: var(--muted);
     font-size: 0.85rem;
   }
 
@@ -823,7 +823,7 @@
   }
 
   .thumb.active {
-    box-shadow: 0 0 0 1px #333;
+    box-shadow: 0 0 0 1px var(--ink);
   }
 
   .thumb img {
@@ -839,10 +839,10 @@
     width: 1.1rem;
     height: 1.1rem;
     padding: 0;
-    border: 1px solid #ccc;
+    border: 1px solid var(--line);
     border-radius: 50%;
-    background: #fff;
-    color: #333;
+    background: var(--surface);
+    color: var(--ink);
     font-size: 0.85rem;
     line-height: 1;
     cursor: pointer;
@@ -870,7 +870,7 @@
 
   .sample-hint {
     margin: 0;
-    color: #666;
+    color: var(--secondary);
     font-size: 0.8rem;
   }
 
@@ -878,8 +878,8 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     width: min(420px, 100%);
-    border: 1px solid #ccc;
-    background: #fff;
+    border: 1px solid var(--line);
+    background: var(--surface);
   }
 
   .canvas-option {
@@ -889,24 +889,24 @@
     align-items: center;
     padding: 0.8rem 0.5rem;
     border: 0;
-    border-right: 1px solid #ccc;
+    border-right: 1px solid var(--line);
     background: transparent;
-    color: #666;
+    color: var(--secondary);
     font: inherit;
     font-size: 0.85rem;
     cursor: pointer;
   }
 
   .canvas-option:last-child { border-right: 0; }
-  .canvas-option.active { background: #333; color: #fff; }
+  .canvas-option.active { background: var(--ink); color: var(--surface); }
   .canvas-option small { font-size: 0.7rem; opacity: 0.75; }
-  .canvas-option:hover:not(.active) { background: #f5f5f5; }
-  .canvas-option:focus-visible, button:focus-visible { outline: 2px solid #666; outline-offset: 3px; }
-  .canvas-note { margin: 0; max-width: 420px; text-align: center; color: #777; font-size: 0.8rem; line-height: 1.6; }
+  .canvas-option:hover:not(.active) { background: #272729; }
+  .canvas-option:focus-visible, button:focus-visible { outline: 2px solid var(--secondary); outline-offset: 3px; }
+  .canvas-note { margin: 0; max-width: 420px; text-align: center; color: var(--muted); font-size: 0.8rem; line-height: 1.6; }
   .reference-note { display: block; margin-top: 0.35rem; overflow-wrap: anywhere; }
-  .basis-note { color: #888; font-size: 0.75rem; }
-  .preview-caption { margin: 0 0 0.3rem; color: #555; font-size: 0.8rem; text-align: center; overflow-wrap: anywhere; }
-  .preview-caption span { display: block; margin-top: 0.3rem; color: #888; font-size: 0.75rem; }
+  .basis-note { color: var(--muted); font-size: 0.75rem; }
+  .preview-caption { margin: 0 0 0.3rem; color: var(--secondary); font-size: 0.8rem; text-align: center; overflow-wrap: anywhere; }
+  .preview-caption span { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.75rem; }
 
   .controls {
     display: flex;
@@ -918,16 +918,16 @@
   .basis-control {
     display: inline-flex;
     align-self: center;
-    border: 1px solid #ccc;
-    background: #fff;
+    border: 1px solid var(--line);
+    background: var(--surface);
   }
 
   .mode-btn {
     appearance: none;
     border: 0;
-    border-right: 1px solid #ccc;
+    border-right: 1px solid var(--line);
     background: transparent;
-    color: #666;
+    color: var(--secondary);
     font: inherit;
     font-size: 0.78rem;
     letter-spacing: 0.02em;
@@ -941,8 +941,8 @@
 
   .mode-btn:hover,
   .mode-btn.active {
-    background: #333;
-    color: #fff;
+    background: var(--ink);
+    color: var(--surface);
   }
 
   .control {
@@ -953,7 +953,7 @@
   }
 
   .label {
-    color: #666;
+    color: var(--secondary);
     font-size: 0.8rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -963,18 +963,18 @@
     position: relative;
     width: 96px;
     height: 96px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--line);
     border-radius: 50%;
     background:
-      radial-gradient(circle at 50% 45%, #fff 0%, #f3f3f3 70%, #e8e8e8 100%);
+      radial-gradient(circle at 50% 45%, var(--surface) 0%, #303033 70%, #404043 100%);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
       0 2px 8px rgba(0, 0, 0, 0.06);
     cursor: grab;
     touch-action: none;
     user-select: none;
     padding: 0;
-    color: #333;
+    color: var(--ink);
   }
 
   .dial:active,
@@ -990,7 +990,7 @@
     height: 14px;
     margin-left: -1.5px;
     border-radius: 1px;
-    background: #333;
+    background: var(--ink);
     transform-origin: 50% 38px;
     transform: rotate(var(--angle));
   }
@@ -1016,29 +1016,29 @@
     flex: 1 1 180px;
     min-width: 0;
     width: min(220px, 100%);
-    accent-color: #333;
+    accent-color: var(--ink);
   }
 
   .percent-input {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    color: #666;
+    color: var(--secondary);
     font-size: 0.82rem;
   }
 
   .percent-input input {
     width: 4.4rem;
-    border: 1px solid #ccc;
-    background: #fff;
-    color: #333;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
     font: inherit;
     padding: 0.42rem 0.45rem;
     text-align: right;
   }
 
   .percent-input input:focus {
-    border-color: #333;
+    border-color: var(--ink);
     outline: none;
   }
 
@@ -1054,7 +1054,7 @@
     position: relative;
     width: 36px;
     height: 36px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--line);
     background: var(--swatch);
     cursor: pointer;
     overflow: hidden;
@@ -1073,20 +1073,20 @@
 
   .hex {
     min-width: 5.5rem;
-    color: #333;
+    color: var(--ink);
     font-size: 0.85rem;
   }
 
   .shared-note {
     margin: 0;
-    color: #999;
+    color: var(--muted);
     font-size: 0.8rem;
     text-align: center;
   }
 
   .upload-notice {
     margin: 0.75rem 0 0;
-    color: #666;
+    color: var(--secondary);
     font-size: 0.8rem;
     text-align: center;
   }
@@ -1101,9 +1101,9 @@
 
   .btn {
     appearance: none;
-    border: 1px solid #ccc;
-    background: #fff;
-    color: #333;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
     font: inherit;
     font-size: 0.85rem;
     letter-spacing: 0.02em;
@@ -1113,8 +1113,8 @@
   }
 
   .btn:hover:not(:disabled) {
-    border-color: #999;
-    color: #000;
+    border-color: var(--muted);
+    color: #fff;
   }
 
   .btn:disabled {
@@ -1123,19 +1123,19 @@
   }
 
   .btn.primary {
-    background: #333;
-    border-color: #333;
-    color: #fff;
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
   }
 
   .btn.primary:hover:not(:disabled) {
-    background: #000;
-    border-color: #000;
-    color: #fff;
+    background: #fff;
+    border-color: #fff;
+    color: var(--surface);
   }
 
   .btn.ghost.active {
-    border-color: #333;
-    background: #f0f0f0;
+    border-color: var(--ink);
+    background: #29292b;
   }
 </style>
